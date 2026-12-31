@@ -1,0 +1,30 @@
+pipeline {
+    agent any
+    environment {
+        SERVER = 'SERVER_IP'
+        DB_PASSWORD      = credentials('wp-db-password')
+        DB_ROOT_PASSWORD = credentials('wp-db-root-password')
+    }
+    stages {
+        stage('Deploy') {
+            steps {
+                withCredentials([sshUserPrivateKey(credentialsId: 'deploy-ssh',
+                        keyFileVariable: 'KEY', usernameVariable: 'SSH_USER')]) {
+                    sh '''
+                        T="$SSH_USER@$SERVER"
+                        ssh -i "$KEY" $T "mkdir -p wordpress-app"
+                        scp -i "$KEY" -r compose.yaml db wordpress $T:wordpress-app/
+                        printf "DB_PASSWORD='%s'\\nDB_ROOT_PASSWORD='%s'\\n" "$DB_PASSWORD" "$DB_ROOT_PASSWORD" \
+                          | ssh -i "$KEY" $T "umask 077; cat > wordpress-app/.env"
+                        ssh -i "$KEY" $T "cd wordpress-app && docker compose -p wordpress up -d --build"
+                    '''
+                }
+            }
+        }
+        stage('Verify') {
+            steps {
+                sh 'curl -fsSL --retry 12 --retry-delay 5 --retry-all-errors -o /dev/null http://$SERVER:8081'
+            }
+        }
+    }
+}
