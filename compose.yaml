@@ -1,6 +1,6 @@
 services:
-  db:
-    build: ./db
+  DB:
+    build: ./DB
     restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
