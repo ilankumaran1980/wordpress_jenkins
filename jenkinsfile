@@ -1,7 +1,7 @@
 pipeline {
     agent any
     environment {
-        SERVER = 'SERVER_IP'
+        SERVER = '192.168.71.131'
         DB_PASSWORD      = credentials('wp-db-password')
         DB_ROOT_PASSWORD = credentials('wp-db-root-password')
     }
